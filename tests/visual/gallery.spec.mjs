@@ -19,6 +19,9 @@ async function open(page, id, comp, theme, width) {
   await page.goto(pathToFileURL(path.join(DIST_DIR, id, 'gallery', `${comp}.html`)).href, { waitUntil: 'networkidle' });
   await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
   await page.evaluate(() => document.fonts.ready);
+  // fonts.ready can resolve before the page has re-laid out with them (seen in CI: code in the fallback mono,
+  // the specimen 14px shorter until the first screenshot). Two frames make the swap land before we measure.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   // a preview that failed to render (React or the bundle not loaded) must not pass as an empty page
   await page.waitForFunction(() => document.body.innerText.trim().length > 0 || document.querySelector('body svg, body img'), null, { timeout: 5000 });
   expect(external, `richieste esterne:\n${external.join('\n')}`).toEqual([]);
@@ -64,6 +67,9 @@ async function openPage(page, rel, theme) {
   await page.goto(pathToFileURL(path.join(DIST_DIR, rel)).href, { waitUntil: 'networkidle' });
   await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
   await page.evaluate(() => document.fonts.ready);
+  // fonts.ready can resolve before the page has re-laid out with them (seen in CI: code in the fallback mono,
+  // the specimen 14px shorter until the first screenshot). Two frames make the swap land before we measure.
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   expect(external, `richieste esterne:\n${external.join('\n')}`).toEqual([]);
 }
 async function audit(page) {
