@@ -55,8 +55,8 @@
   },
   "consumers": [
     {
-      "name": "travaz.dev homepage",
-      "dir": "../../../travaz.dev/site",
+      "name": "travaz.dev (Astro, files served from public/)",
+      "dir": "../../../travaz.dev/public",
       "copy": {
         "styles/tokens.css": "tokens.css",
         "styles/apis.css": "apis.css",
