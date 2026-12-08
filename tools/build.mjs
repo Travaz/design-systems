@@ -38,6 +38,13 @@ export function components(sys) {
   return names.map((name) => ({ name, dir: path.join(dir, name), readme: fs.readFileSync(path.join(dir, name, 'README.md'), 'utf8') }));
 }
 
+/** The motion guide: the .md files of files.motionGuide, shipped as references/motion/ in the skill. */
+export function motionGuide(sys) {
+  const rel = sys.meta.files?.motionGuide;
+  if (!rel || !fs.existsSync(sys.file(rel))) return [];
+  return fs.readdirSync(sys.file(rel)).filter((f) => f.endsWith('.md')).sort();
+}
+
 export function build(id, { quiet = false } = {}) {
   const raw = loadSystem(id);
   const sys = renderedSystem(raw); // token notes with {{contrast …}} computed
@@ -76,6 +83,7 @@ export function build(id, { quiet = false } = {}) {
     writeFile(path.join(sk, 'references/brand-book.md'), read(m.files.brandBook));
     writeFile(path.join(sk, 'references/tokens.md'), E.tokensMd(sys));
     if (comps.length) writeFile(path.join(sk, 'references/components.md'), E.componentsMd(sys, comps));
+    if (m.files.motionGuide) for (const f of motionGuide(sys)) writeFile(path.join(sk, 'references/motion', f), read(path.join(m.files.motionGuide, f)));
     for (const d of m.skill.sharedDocs || []) writeFile(path.join(sk, 'references', d), fs.readFileSync(path.join(SHARED_DOCS, d), 'utf8'));
     for (const [n, c] of Object.entries(files)) writeFile(path.join(sk, 'assets', n), c);
     for (const [k, src] of Object.entries(m.skill.assets || {})) copyDir(sys.file(src), path.join(sk, 'assets', k));

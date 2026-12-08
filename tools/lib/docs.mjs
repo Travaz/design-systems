@@ -42,6 +42,8 @@ export function proseSources(sys) {
   const add = (rel) => { const p = sys.file(rel); if (fs.existsSync(p)) out.push([rel, fs.readFileSync(p, 'utf8')]); };
   add(sys.meta.files.brandBook);
   if (sys.meta.skill?.template) add(sys.meta.skill.template);
+  const guide = sys.meta.files?.motionGuide;
+  if (guide && fs.existsSync(sys.file(guide))) for (const f of fs.readdirSync(sys.file(guide)).filter((f) => f.endsWith('.md')).sort()) add(path.join(guide, f));
   const comps = sys.file('components');
   if (fs.existsSync(comps)) for (const c of fs.readdirSync(comps).sort()) add(`components/${c}/README.md`);
   for (const g of Object.values(sys.meta.artifact?.assetGroups || {})) if (g.readme) add(g.readme);

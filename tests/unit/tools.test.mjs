@@ -53,6 +53,8 @@ const breakages = [
   ['an unknown token', 'css/{id}.css', (s) => s + '\n.fx-x { color: var(--does-not-exist); }\n', /--does-not-exist non esiste/],
   ['a primitive in component CSS', 'css/{id}.css', (s) => s + '\n.fx-x { color: var(--neutral-500); }\n', /è un primitivo/],
   ['a hand-written colour', 'css/{id}.css', (s) => s + '\n.fx-x { color: #ff0000; }\n', /colore scritto a mano/],
+  ['a hand-written duration', 'css/{id}.css', (s) => s + '\n.fx-x { transition: opacity 250ms; }\n', /durata scritta a mano "250ms"/],
+  ['a hand-written curve', 'css/{id}.css', (s) => s + '\n.fx-x { transition-timing-function: cubic-bezier(0.4, 0, 1, 1); }\n', /curva scritta a mano/],
   ['text that fails contrast', 'tokens.json', (s) => s.replace('"ink": { "light": "neutral-900"', '"ink": { "light": "neutral-200"'), /contrasto: ink su surface \(light\)/],
   ['a line-height off the 4pt grid', 'tokens.json', (s) => s.replace('"lineHeight": 24', '"lineHeight": 23'), /non è multipla di 4/],
   ['a computed claim with an unknown token', 'docs/brand-book.md', (s) => s + '\nText reaches {{contrast ink on nowhere}}.\n', /token sconosciuto in \{\{contrast ink on nowhere\}\}/],
@@ -189,7 +191,10 @@ test('motion presets import cleanly and take their numbers from the tokens', asy
   const p = await import(path.join(pkg, 'copy-motion-presets.js'));
   assert.equal(p.press.whileTap.scale, tokens.value.pressScale);
   assert.equal(p.spring.bounce, 0);
+  assert.equal(p.hero.child.variants.hidden.y, tokens.value.riseHero, 'the hero rises motion-rise-hero');
+  assert.ok(tokens.value.riseHero > tokens.value.rise);
   assert.equal(p.staggerDelay(9), p.staggerDelay(4), 'at most 5 steps');
   assert.ok(p.exitTransition(0.2).duration < 0.2, 'exits are shorter than entries');
   assert.ok(fs.existsSync(path.join(tmp, 'dist', 'copy', 'skill', 'apis-design-system', 'assets', 'copy-motion-presets.js')));
+  for (const f of ['choreography.md', 'recipes.md', 'review.md']) assert.ok(fs.existsSync(path.join(tmp, 'dist', 'copy', 'skill', 'apis-design-system', 'references', 'motion', f)), `motion guide ${f} in the skill`);
 });

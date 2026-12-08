@@ -62,12 +62,26 @@ export const sequence = {
   },
 };
 
+/** The one orchestrated moment of a page (the hero entrance): like sequence, but rises motion-rise-hero on ease-emphasis.
+    Use it once per page; everything else uses reveal or sequence. */
+export const hero = {
+  parent: { initial: 'hidden', animate: 'shown' },
+  child: {
+    variants: {
+      hidden: { opacity: 0, y: value.riseHero },
+      shown: (index = 0) => ({ opacity: 1, y: 0, transition: { ...transitions.moment, delay: staggerDelay(index) } }),
+    },
+  },
+};
+
 /** A value that changes in place (a number, a label, an image): crossfade with a light blur on what leaves.
-    Wrap it in <AnimatePresence mode="popLayout"> and key it by the value. */
+    Wrap it in <AnimatePresence mode="popLayout"> and key it by the value.
+    MotionConfig reducedMotion="user" does not stop filters, so with reduced motion the blur is left out: opacity only. */
+const blurOut = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : value.blur;
 export const swap = {
   initial: { opacity: 0 },
   animate: { opacity: 1, filter: 'blur(0px)', transition: transitions.state },
-  exit: { opacity: 0, filter: `blur(${value.blur}px)`, transition: exitTransition(duration.base) },
+  exit: { opacity: 0, filter: 'blur(' + blurOut + 'px)', transition: exitTransition(duration.base) },
 };
 
 /** Indicators that move between positions (the selected tab bar): layout animation on a spring. */
@@ -79,16 +93,17 @@ export const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Reveal blocks on scroll with animate() and inView() from "motion".
-    Content stays visible without JavaScript: blocks are hidden only once this runs.
-    With reduced motion they simply fade in. Returns a function that stops observing. */
+    Content stays visible without JavaScript: blocks are hidden only once this runs, so call it early
+    (a module in <head>, or before first paint in your framework) or the content shows, hides and shows again.
+    With reduced motion nothing is hidden: blocks are simply there, as with apis-motion.js.
+    Returns a function that stops observing; call it again for content added later. */
 export function revealOnScroll({ animate, inView }, selector = '[data-reveal]', root = document) {
-  const reduce = prefersReducedMotion();
+  if (prefersReducedMotion()) return () => {};
   const blocks = [...root.querySelectorAll(selector)];
   blocks.forEach((el) => { el.style.opacity = '0'; });
   return inView(blocks, (el) => {
     const siblings = el.parentElement ? [...el.parentElement.children].filter((c) => blocks.includes(c)) : [el];
-    const keyframes = reduce ? { opacity: [0, 1] } : { opacity: [0, 1], y: [value.rise, 0] };
-    animate(el, keyframes, { ...transitions.reveal, delay: staggerDelay(siblings.indexOf(el)) });
+    animate(el, { opacity: [0, 1], y: [value.rise, 0] }, { ...transitions.reveal, delay: staggerDelay(siblings.indexOf(el)) });
   }, { amount: 0.2 });
 }
 

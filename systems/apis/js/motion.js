@@ -4,7 +4,8 @@
    Without this script, or with reduced motion, every element is simply visible. */
 (function () {
   var root = document.documentElement;
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var query = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var reduce = !!(query && query.matches);
   if (!reduce) root.classList.add('ap-motion');
 
   /* Give each [data-ap-reveal] a stagger index among its siblings (max 5 steps), unless it sets --ap-i itself. */
@@ -44,7 +45,11 @@
       root.style.setProperty('--ap-vx', (b.left + b.width / 2) + 'px');
       root.style.setProperty('--ap-vy', (b.top + b.height / 2) + 'px');
     }
-    if (document.startViewTransition && !reduce) document.startViewTransition(apply); else apply();
+    if (!document.startViewTransition || reduce) { apply(); return next; }
+    /* the class scopes the circular reveal to this transition, so page transitions keep their own animation */
+    root.classList.add('ap-theme-switching');
+    var done = function () { root.classList.remove('ap-theme-switching'); };
+    document.startViewTransition(apply).finished.then(done, done);
     return next;
   }
 
@@ -52,7 +57,18 @@
   try { var saved = localStorage.getItem('theme'); if (saved && !root.dataset.theme) root.dataset.theme = saved; } catch (e) {}
 
   window.Apis = window.Apis || {};
-  window.Apis.motion = { reveal: reveal, toggleTheme: toggleTheme, reduced: !!reduce };
+  window.Apis.motion = { reveal: reveal, toggleTheme: toggleTheme, reduced: reduce };
+
+  /* Follow the setting when it changes while the page is open: with reduced motion everything shows in its final state. */
+  if (query) {
+    var follow = function (e) {
+      reduce = e.matches;
+      window.Apis.motion.reduced = reduce;
+      root.classList.toggle('ap-motion', !reduce);
+      if (reduce) reveal();
+    };
+    if (query.addEventListener) query.addEventListener('change', follow); else if (query.addListener) query.addListener(follow);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { reveal(); });
   else reveal();
 })();
