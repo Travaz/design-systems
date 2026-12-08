@@ -63,7 +63,7 @@
 .ap-btn--danger:hover:not(:disabled) { filter: brightness(1.08); }
 .ap-btn:disabled, .ap-btn[aria-disabled="true"] { background: var(--disabled); border-color: transparent; color: var(--ink-muted); cursor: not-allowed; }
 .ap-btn[aria-busy="true"] { cursor: progress; }
-.ap-spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ap-spin 0.7s linear infinite; }
+.ap-spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ap-spin var(--duration-spin) linear infinite; }
 @keyframes ap-spin { to { transform: rotate(360deg); } }
 
 /* ---------- Badge ---------- */
@@ -175,28 +175,34 @@ textarea.ap-input { height: auto; min-height: 96px; padding-block: var(--space-2
 /* ds-lint allow: --ap-i --ap-vx --ap-vy (set at runtime by apis-motion.js or inline style) */
 /* ---------- Motion patterns ----------
    Content is visible without JS. apis-motion.js adds .ap-motion to <html> (unless the viewer asked for reduced motion),
-   then .is-in to each [data-ap-reveal] as it enters the viewport. */
-.ap-motion [data-ap-reveal] { opacity: 0; transform: translateY(24px); transition: opacity var(--duration-reveal) var(--ease-standard), transform var(--duration-reveal) var(--ease-standard); transition-delay: calc(var(--ap-i, 0) * var(--duration-stagger)); }
+   then .is-in to each [data-ap-reveal] as it enters the viewport. Every duration, curve and distance is a token. */
+.ap-motion [data-ap-reveal] { opacity: 0; transform: translateY(var(--motion-rise)); transition: opacity var(--duration-reveal) var(--ease-standard), transform var(--duration-reveal) var(--ease-standard); transition-delay: calc(var(--ap-i, 0) * var(--duration-stagger)); }
 .ap-motion [data-ap-reveal].is-in { opacity: 1; transform: none; }
-/* rise: entrance on load, staggered with style="--ap-i: n" (max 5 steps) */
+/* rise: the one orchestrated entrance on load, hero only, staggered with style="--ap-i: n" (max 5 steps) */
 .ap-motion .ap-rise { animation: ap-rise var(--duration-reveal) var(--ease-emphasis) both; animation-delay: calc(var(--ap-i, 0) * var(--duration-stagger)); }
-/* cell-in: the comb pattern assembling, for the hero comb only */
-.ap-motion .ap-cell-in { transform-box: fill-box; transform-origin: center; animation: ap-cell-in var(--duration-reveal) var(--ease-emphasis) both; animation-delay: calc(400ms + var(--ap-i, 0) * 35ms); }
+/* cell-in: the comb pattern assembling, for the hero comb only, after the title has started */
+.ap-motion .ap-cell-in { transform-box: fill-box; transform-origin: center; animation: ap-cell-in var(--duration-reveal) var(--ease-emphasis) both; animation-delay: calc(var(--duration-slow) + var(--ap-i, 0) * var(--duration-cell-step)); }
 /* cell-open: a portrait opening as a comb cell */
-.ap-motion .ap-cell-open { animation: ap-cell-open 1000ms var(--ease-emphasis) 150ms both; }
-@keyframes ap-rise { from { opacity: 0; transform: translateY(0.6em); } to { opacity: 1; transform: none; } }
+.ap-motion .ap-cell-open { animation: ap-cell-open var(--duration-moment) var(--ease-emphasis) var(--duration-fast) both; }
+@keyframes ap-rise { from { opacity: 0; transform: translateY(var(--motion-rise-hero)); } to { opacity: 1; transform: none; } }
 @keyframes ap-cell-in { from { opacity: 0; transform: scale(0.2) rotate(-30deg); } to { opacity: 1; transform: none; } }
 @keyframes ap-cell-open { from { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%, 50% 50%); } to { clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); } }
-/* theme switch: a circular reveal from the toggle, via the View Transitions API */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-.ap-motion::view-transition-new(root) { animation: ap-theme-reveal 600ms var(--ease-emphasis); }
+/* theme switch: a circular reveal from the toggle, via the View Transitions API.
+   Scoped to .ap-theme-switching (set by Apis.motion.toggleTheme for the length of the transition),
+   so page transitions defined by the site keep their own animation. */
+.ap-theme-switching::view-transition-old(root), .ap-theme-switching::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.ap-motion.ap-theme-switching::view-transition-new(root) { animation: ap-theme-reveal var(--duration-theme) var(--ease-emphasis); }
 @keyframes ap-theme-reveal { from { clip-path: circle(0 at var(--ap-vx, 100%) var(--ap-vy, 0)); } to { clip-path: circle(150% at var(--ap-vx, 100%) var(--ap-vy, 0)); } }
 /* the comb cell frame, for the main portrait only (see brand book, "Dosaggio") */
 .ap-cell { aspect-ratio: var(--aspect-cell); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); overflow: hidden; }
 .ap-cell img { width: 100%; height: 100%; object-fit: cover; }
 
 @media (prefers-reduced-motion: reduce) {
+  /* tokens.css sets every duration token to 0ms here, so anything timed with a duration token already stops.
+     These rules cover what tokens cannot: movement that would still happen instantly, and view transitions. */
   .ap-btn, .ap-card--interactive, .ap-switch__track, .ap-switch__thumb, .ap-input { transition: none; }
   .ap-card--interactive:hover { transform: none; }
-  .ap-spinner { animation-duration: 2s; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+  /* the spinner reports progress, so it slows down instead of stopping (duration tokens are 0ms here) */
+  .ap-spinner { animation-duration: 2s; } /* lint-allow-literal */
 }
