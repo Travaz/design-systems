@@ -147,6 +147,11 @@ function lintCss(css, where, { vars, prim, strict }, E, W) {
       const code = line.replace(/\/\*.*?\*\//g, '');
       const lit = code.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
       if (lit) E(at, `colore scritto a mano "${lit[0]}…": usa un token`);
+      // motion: durations and curves come from the tokens (a var() fallback is allowed, 0s/0ms is not a duration)
+      const bare = code.replace(/var\([^()]*\)/g, 'var()');
+      const time = bare.match(/(?<![\w.#-])(?:\d*\.)?\d+m?s\b/g)?.find((t) => parseFloat(t) !== 0);
+      if (time) E(at, `durata scritta a mano "${time}": usa un token duration-*`);
+      if (/\bcubic-bezier\(|\bsteps\(/.test(bare)) E(at, 'curva scritta a mano: usa un token ease-*');
     }
   });
 }

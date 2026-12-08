@@ -101,10 +101,10 @@ Apis moves like a bee landing: it sets off decisively and settles calmly. Motion
 | Hover, press, focus | Every control | `duration-fast` (120ms), `ease-standard` |
 | Toggles, tabs, small expansions | Switches, tabs, accordions | `duration-base` (200ms), `ease-standard` |
 | Menus, dialogs, drawers | Overlay layers | `duration-slow` (320ms), enter `ease-standard`, exit `ease-exit` |
-| Reveal on scroll (`data-ap-reveal`) | Content blocks | `duration-reveal` (700ms), `ease-standard`, siblings in steps of `duration-stagger` (90ms), at most 5 steps |
-| Rise on entry (`ap-rise`) | The hero only | `duration-reveal`, `ease-emphasis` |
-| Cell-in, cell-open | Hero honeycomb and portrait only | `duration-reveal` / 1000ms, `ease-emphasis` |
-| Theme change | The theme button | 600ms, circle from the button, `ease-emphasis` |
+| Reveal on scroll (`data-ap-reveal`) | Content blocks | rise by `motion-rise` (16px) in `duration-reveal` (700ms), `ease-standard`, siblings in steps of `duration-stagger` (90ms), at most 5 steps |
+| Rise on entry (`ap-rise`) | The hero only | rise by `motion-rise-hero` (24px) in `duration-reveal`, `ease-emphasis` |
+| Cell-in, cell-open | Hero honeycomb and portrait only | `duration-reveal` with cells in steps of `duration-cell-step` (35ms) / `duration-moment` (1000ms), `ease-emphasis` |
+| Theme change | The theme button | `duration-theme` (600ms), circle from the button, `ease-emphasis` |
 | Press | Buttons, choice cards, tappable rows | scale `motion-press-scale` (0.97) in `duration-fast`, `ease-standard`; returns to 1 on release |
 | Element entry | Popovers, cards, selection marks | from `motion-enter-scale` (0.96) and opacity 0, never from scale 0; `duration-base`, `ease-standard` |
 | Screen sequence | Title, text, controls of a step | rise by `motion-rise` (16px) with opacity, in reading order, in steps of `duration-stagger`, at most 5 |
@@ -112,7 +112,7 @@ Apis moves like a bee landing: it sets off decisively and settles calmly. Motion
 
 - **One orchestrated moment per page**: the hero entry. Everything else is a subtle reveal or feedback.
 - Content is readable without JavaScript: `apis-motion.js` adds `.ap-motion` to `<html>`, and only then do elements start hidden.
-- With `prefers-reduced-motion` the script activates nothing and the token durations go to zero.
+- With `prefers-reduced-motion` the script activates nothing, the token durations go to zero and view transitions are switched off; if the setting changes while the page is open, the script follows it.
 - No parallax on scroll, no text animated word by word, no loops near text that do not stop on hover.
 - **Frequency decides.** What is seen many times a day (lists, tabs, repeated actions, keyboard shortcuts) moves little or not at all. Rare moments (a welcome, the end of a journey, the first entry) can take `duration-reveal`.
 - **Fast.** The interface stays under 300ms; only reveals and the orchestrated moment reach `duration-reveal`.
@@ -121,6 +121,19 @@ Apis moves like a bee landing: it sets off decisively and settles calmly. Motion
 - **Interruptible.** A tap or gesture during an animation picks it up from where it is; it does not restart it from the beginning.
 - **From the origin.** Menus and popovers open from the point that opened them, not from the centre.
 - **Reduced motion:** the final state remains. No movement, scaling or blur, only opacity.
+
+- **Every value is a token.** Durations, curves and distances in CSS and JavaScript come from the motion tokens; `npm run check` stops on a hand-written duration or curve in the component CSS.
+- **Recipes.** How to plan the motion of a page and how to build each pattern (hero, reveals, page transitions, scroll progress, overlays, in-place changes) is in the motion guide that ships with the skill: `references/motion/`.
+
+### Which tool
+
+| Project | Motion with |
+|---|---|
+| Static site or server templates, no third-party code (travaz.dev) | CSS in `apis.css` + `apis-motion.js`, page transitions with the View Transitions API in CSS |
+| React, or rich interaction in plain JavaScript | Motion (motion.dev) with `apis-motion-presets.js`; `apis.css` still covers hover, focus and the CSS patterns |
+| SwiftUI apps | `ApisMotion` (see "In native apps") |
+
+The two web tools are not alternatives inside one element: an element is animated either by an `ap-` class or by Motion, never both.
 
 ### With Motion (motion.dev)
 
@@ -133,11 +146,12 @@ On sites that load no third-party code, such as travaz.dev, CSS and `apis-motion
 | Menu, dialog, drawer | overlay, with the transform origin on the control that opened it |
 | A block reaches the screen | reveal (React), revealOnScroll (vanilla) |
 | Title, text and controls of a step | sequence: parent plus child with custom set to the index |
+| The hero entrance, once per page | hero: like sequence, rising `motion-rise-hero` on `ease-emphasis` |
 | A number or label changes in place | swap, inside AnimatePresence with mode popLayout and a key per value |
 | Selected tab bar, reordering | indicator (layout animation on a spring), layoutId for a shared indicator |
 | Gestures and interruptible state | spring: visual duration `duration-slow`, bounce 0 |
 
-- **Reduced motion.** In React wrap the app in MotionConfig with reducedMotion set to "user": transforms and layout animations stop, opacity stays, which is the Apis rule. Vanilla Motion does not read the setting by itself: the helpers check it, and any other call must check it too.
+- **Reduced motion.** In React wrap the app in MotionConfig with reducedMotion set to "user": transforms and layout animations stop, opacity stays, which is the Apis rule. Filters are not stopped, so the swap preset leaves out its blur when the setting is on. Vanilla Motion does not read the setting by itself: the helpers check it (revealOnScroll then hides nothing), and any other call must check it too.
 - **Seconds, not milliseconds.** Motion counts in seconds. The presets already convert; never type 0.2 by hand.
 - **Springs never bounce.** Bounce 0 in every spring, as in SwiftUI.
 - **Only cheap properties.** Animate transform and opacity (filter for the swap blur). Never width, height, padding, box-shadow or a CSS variable.

@@ -17,6 +17,9 @@ Single source: `{{sourceDir}}`. This skill is generated from there: do not edit 
 |---|---|
 | `references/brand-book.md` | **Always, before writing UI.** Colour, type, space, shapes, states, icons, tone of voice, accessibility. |
 | `references/tokens.md` | When you need an exact token value or name. |
+| `references/motion/choreography.md` | **Always, before adding motion to a page or screen.** Budget per page type, the one orchestrated moment, choreography rules. |
+| `references/motion/recipes.md` | When you build motion: hero entrance, reveals, page transitions, shared elements, scroll progress, overlays, accordions, in-place changes, loading, hover, theme switch. |
+| `references/motion/review.md` | Before delivering a page with motion, and when the user asks to review, improve or remove animations. |
 | `references/components.md` | When you use or create a component: purpose, classes, props, text rules, do and don't. |
 | `references/principles.md` | When a situation is not covered: the principles from designsystems.com, with the numeric rules. |
 | `references/governance.md` | When you add or change a token or a component: definition of ready, checklists, versions. |
@@ -27,7 +30,7 @@ Single source: `{{sourceDir}}`. This skill is generated from there: do not edit 
 | `assets/apis-react.js` + `.d.ts` | React components (`window.Apis`) and types. |
 | `assets/apis-motion.js` | Motion patterns: reveal on scroll, sequences, theme switch. Goes in `<head>` without `defer`. |
 | `assets/apis-motion-tokens.js` | Motion tokens as an ES module for JavaScript: durations in seconds, easings as arrays. Generated from `tokens.json`. |
-| `assets/apis-motion-presets.js` | Ready-made presets for Motion (motion.dev): props for `motion/react` (`press`, `enter`, `overlay`, `reveal`, `sequence`, `swap`, `indicator`, `spring`) and helpers for vanilla `motion` (`revealOnScroll`, `pressFeedback`). No dependency of its own; imports `apis-motion-tokens.js`. |
+| `assets/apis-motion-presets.js` | Ready-made presets for Motion (motion.dev): props for `motion/react` (`press`, `enter`, `overlay`, `reveal`, `sequence`, `hero`, `swap`, `indicator`, `spring`) and helpers for vanilla `motion` (`revealOnScroll`, `pressFeedback`). No dependency of its own; imports `apis-motion-tokens.js`. |
 | `assets/tokens.json` | Tokens in W3C DTCG format (Style Dictionary, Figma variables, Tokens Studio). |
 | `assets/logo/` | `apis-mark.svg` (colour) and `apis-mark-mono.svg` (one ink). |
 | `assets/templates/` | `website.html` (site treatment) and `app-shell.html` (tool treatment). They expect `tokens.css`, `apis.css` and `apis-mark.svg` next to them. |
@@ -40,8 +43,9 @@ Single source: `{{sourceDir}}`. This skill is generated from there: do not edit 
 4. **Build only with semantic tokens** (`surface`, `ink`, `accent`, `line`, `space-*`, `radius-*`…). Never hand-written hex or pixel values, never primitives (`pollen-400`, `comb-200`) in a component. If a token is missing, follow `governance.md`.
 5. **Start from the existing components** before inventing one. If the purpose is new, write the purpose statement and the component sheet (see `governance.md`).
 6. **Write copy in the Apis tone** (the "Content and tone" section of the brand book): in the product's language, informal address ("tu" in Italian, "you" in English), sentence case, verb + object on buttons, errors that say how to fix the problem.
-7. **Apply the "Craft" section of the brand book**: start from the subject, spend boldness once, plain specific copy, nothing invented, hover only on linked cards, look at 1440, 768 and 390px before you finish.
-8. **Check against the checklist below** before you say you are done.
+7. **Plan the motion** with `references/motion/choreography.md` (page type, one orchestrated moment, reveals, page transitions), then build it from `references/motion/recipes.md`. For questions about the Motion API itself, use the official Motion skill or docs if the environment has them; the values always come from Apis.
+8. **Apply the "Craft" section of the brand book**: start from the subject, spend boldness once, plain specific copy, nothing invented, hover only on linked cards, look at 1440, 768 and 390px before you finish.
+9. **Check against the checklist below**, and run the motion review in `references/motion/review.md`, before you say you are done.
 
 ## Golden rules (the most often broken)
 
@@ -57,8 +61,7 @@ Single source: `{{sourceDir}}`. This skill is generated from there: do not edit 
 - No emoji in the interface, no exclamation marks, no purple-to-blue gradients, no cards with a coloured left border.
 - **Dosage**: the hexagon only for the logo, the main portrait, the hero comb and empty states (never for lists, timelines, chips). Yellow either in one large field per page or in single details, not scattered.
 - Titles use the fluid styles (`ap-display-xl`, `ap-display`, `ap-headline`, `ap-title` or `var(--type-…)`): no hand-written sizes and no media queries for titles.
-- In React apps and richer web interactions, motion uses Motion (motion.dev) with the presets in `assets/apis-motion-presets.js`, inside a MotionConfig with reducedMotion "user"; never hand-typed durations or curves.
-- Motion only with the patterns in `apis-motion.js` (`data-ap-reveal`, `ap-rise`, `ap-cell-in`, `Apis.motion.toggleTheme`) on the web and with `ApisMotion` in the apps: one orchestrated moment per page or flow. Press at `motion-press-scale`, entrances never from scale 0, no bounces and no curves that start slow, under 300ms except reveals and the orchestrated moment; less motion for what people see often (brand book → "Motion").
+- **Motion, one rule.** On sites without third-party code, motion uses the CSS patterns and `apis-motion.js` (`data-ap-reveal`, `ap-rise`, `ap-cell-in`, `Apis.motion.toggleTheme`); in React apps and richer interactions it uses Motion (motion.dev) with `assets/apis-motion-presets.js` inside a MotionConfig with reducedMotion "user"; in the apps it uses `ApisMotion`. Never hand-typed durations, curves or distances. One orchestrated moment per page or flow, planned with `references/motion/choreography.md`. Press at `motion-press-scale`, entrances never from scale 0, no bounces, no curves that start slow, no parallax, under 300ms except reveals, page transitions and the orchestrated moment; less motion for what people see often (brand book → "Motion").
 
 ## Checklist before delivering
 
@@ -70,7 +73,8 @@ Single source: `{{sourceDir}}`. This skill is generated from there: do not edit 
 - [ ] Every field has a `label`; hints and errors linked with `aria-describedby`; one `h1`, headings in order
 - [ ] Copy: sentence case, glossary verbs, errors and empty states following the templates, CHF format `12'480.00` and dates `1 ott 2026`
 - [ ] Layout works from 360px to 1440px, no horizontal page scroll
-- [ ] `prefers-reduced-motion` (web) or `accessibilityReduceMotion` (apps) respected: the final state stays, opacity only
+- [ ] Motion follows the page budget: at most one orchestrated moment, reveals per block (not per line), only tokens
+- [ ] `prefers-reduced-motion` (web) or `accessibilityReduceMotion` (apps) respected: the final state stays, opacity only; content readable with JavaScript off
 - [ ] If you added a token or a component: sheet written, published design system updated, line in the changelog
 
 ## When the user asks to change Apis
