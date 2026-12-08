@@ -24,8 +24,7 @@ for (const theme of ['light', 'dark']) {
     await page.goto(pathToFileURL(path.join(DIST_DIR, 'apis', 'specimen.html')).href, { waitUntil: 'networkidle' });
     await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
     await page.evaluate(() => document.fonts.ready);
-    { const vp = page.viewportSize(); await page.setViewportSize({ width: vp.width, height: vp.height + 1 }); await page.setViewportSize(vp); }
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' });
     let prev = await measure(page);
     console.log(`[diag] ${theme} start: scroll ${prev.scroll} inner ${prev.inner} client ${prev.client}\n[diag]   fonts: ${prev.fonts}`);
     for (let i = 1; i <= 4; i++) {

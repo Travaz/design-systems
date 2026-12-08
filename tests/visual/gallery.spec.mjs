@@ -10,14 +10,12 @@ const WIDTHS = [375, 1280];
 // Previews are fragments, not pages: landmark and page-level rules do not apply to them.
 const FRAGMENT_RULES = ['region', 'landmark-one-main', 'page-has-heading-one'];
 
-// fonts.ready can resolve while the layout still uses the fallback font (seen in CI: the specimen's code samples
-// in the fallback mono, the page 14px shorter until the first full-page screenshot resized the viewport and forced
-// a relayout). Do that resize ourselves, then wait two frames, so every screenshot starts from the final layout.
+// fonts.ready can resolve while the layout still uses the fallback font. Seen in CI on the specimen: its code
+// samples stay in the fallback mono, and the page is 14px shorter, until the first full-page screenshot.
+// A relayout (viewport resize, animation frames) does not fix it; a screenshot does. So take one throwaway
+// full-page screenshot first, and every screenshot that is compared starts from the final layout.
 async function settle(page) {
-  const vp = page.viewportSize();
-  await page.setViewportSize({ width: vp.width, height: vp.height + 1 });
-  await page.setViewportSize(vp);
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await page.screenshot({ fullPage: true, animations: 'disabled', caret: 'hide' });
 }
 
 async function open(page, id, comp, theme, width) {
