@@ -10,6 +10,16 @@ const WIDTHS = [375, 1280];
 // Previews are fragments, not pages: landmark and page-level rules do not apply to them.
 const FRAGMENT_RULES = ['region', 'landmark-one-main', 'page-has-heading-one'];
 
+// fonts.ready can resolve while the layout still uses the fallback font (seen in CI: the specimen's code samples
+// in the fallback mono, the page 14px shorter until the first full-page screenshot resized the viewport and forced
+// a relayout). Do that resize ourselves, then wait two frames, so every screenshot starts from the final layout.
+async function settle(page) {
+  const vp = page.viewportSize();
+  await page.setViewportSize({ width: vp.width, height: vp.height + 1 });
+  await page.setViewportSize(vp);
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 async function open(page, id, comp, theme, width) {
   // hermetic: anything outside the local files is blocked and fails the test
   const external = [];
@@ -19,9 +29,7 @@ async function open(page, id, comp, theme, width) {
   await page.goto(pathToFileURL(path.join(DIST_DIR, id, 'gallery', `${comp}.html`)).href, { waitUntil: 'networkidle' });
   await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
   await page.evaluate(() => document.fonts.ready);
-  // fonts.ready can resolve before the page has re-laid out with them (seen in CI: code in the fallback mono,
-  // the specimen 14px shorter until the first screenshot). Two frames make the swap land before we measure.
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await settle(page);
   // a preview that failed to render (React or the bundle not loaded) must not pass as an empty page
   await page.waitForFunction(() => document.body.innerText.trim().length > 0 || document.querySelector('body svg, body img'), null, { timeout: 5000 });
   expect(external, `richieste esterne:\n${external.join('\n')}`).toEqual([]);
@@ -67,9 +75,7 @@ async function openPage(page, rel, theme) {
   await page.goto(pathToFileURL(path.join(DIST_DIR, rel)).href, { waitUntil: 'networkidle' });
   await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
   await page.evaluate(() => document.fonts.ready);
-  // fonts.ready can resolve before the page has re-laid out with them (seen in CI: code in the fallback mono,
-  // the specimen 14px shorter until the first screenshot). Two frames make the swap land before we measure.
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await settle(page);
   expect(external, `richieste esterne:\n${external.join('\n')}`).toEqual([]);
 }
 async function audit(page) {
